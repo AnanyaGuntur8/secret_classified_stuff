@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dun-dun-duhhhh</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html,body{
+  margin:0;height:100%;overflow:hidden;
+  background: linear-gradient(135deg, #FFE4E6 0%, #FFEEF0 30%, #E6F3FF 70%, #D6F0FF 100%);
+  font-family:'Fredoka',sans-serif;
+}
+canvas{display:block;width:100%;height:100%;}
+#subtitle{
+  position:absolute;
+  bottom:10px;left:50%;
+  transform:translateX(-50%);
+  font-family:"Kalam",cursive;
+  font-size:1.8rem;font-weight:700;
+  color:#FF69B4;
+  text-shadow:2px 2px 0px #FFF, -2px -2px 0px #FFF, 2px -2px 0px #FFF, -2px 2px 0px #FFF;
+  animation:bounce 2s ease-in-out infinite;
+}
+@keyframes bounce{
+  0%,100%{transform:translateX(-50%) translateY(0px);}
+  50%{transform:translateX(-50%) translateY(-8px);}
+}
+#hearts{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:10;
+}
+#lilla-photo {
+  position: absolute;
+  left: 50%;
+  bottom: 60px; /* adjust distance from bottom or from text */
+  transform: translateX(-50%);
+  width: 200px;  /* adjust size */
+  height: 200px; /* adjust size */
+  object-fit: cover;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  border: 3px solid #fff;
+}
+</style>
+</head>
+<body>
+<canvas id="paint"></canvas>
+<canvas id="hearts"></canvas>
+<div id="subtitle">🎂 Happy Birthday Cutie! 🎂</div>
+<img id="lilla-photo" src="lilla.jpg" alt="Lilla smiling">
+
+<script>
+const canvas = document.getElementById('paint');
+const ctx = canvas.getContext('2d');
+const heartCanvas = document.getElementById('hearts');
+const heartCtx = heartCanvas.getContext('2d');
+
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  heartCanvas.width = window.innerWidth;
+  heartCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// === Floating Hearts ===
+class FloatingHeart{
+  constructor(){
+    this.x = Math.random() * canvas.width;
+    this.y = canvas.height + 50;
+    this.speed = 0.5 + Math.random() * 1;
+    this.size = 10 + Math.random() * 15;
+    this.opacity = 0.3 + Math.random() * 0.4;
+    this.wobble = Math.random() * Math.PI * 2;
+    this.color = ['#FFB6C1', '#FF69B4', '#FFE4E1', '#FFC0CB'][Math.floor(Math.random()*4)];
+  }
+  update(){
+    this.y -= this.speed;
+    this.wobble += 0.02;
+    this.x += Math.sin(this.wobble) * 0.5;
+    return this.y > -50;
+  }
+  draw(ctx){
+    ctx.save();
+    ctx.globalAlpha = this.opacity;
+    ctx.fillStyle = this.color;
+    ctx.translate(this.x, this.y);
+    ctx.scale(this.size/20, this.size/20);
+    
+    // Draw heart shape
+    ctx.beginPath();
+    ctx.moveTo(0, 5);
+    ctx.bezierCurveTo(-10, -5, -20, 0, 0, 15);
+    ctx.bezierCurveTo(20, 0, 10, -5, 0, 5);
+    ctx.fill();
+    
+    // Heart highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.arc(-5, -2, 3, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.restore();
+  }
+}
+
+// === Chibi Lily Pads ===
+class ChibiLilyPad{
+  constructor(x, y, size){
+    this.x = x;
+    this.y = y;
+    this.size = size;
+    this.bobOffset = Math.random() * Math.PI * 2;
+    this.rotation = Math.random() * Math.PI * 2;
+  }
+  draw(ctx, time){
+    ctx.save();
+    let bob = Math.sin(time * 0.002 + this.bobOffset) * 3;
+    ctx.translate(this.x, this.y + bob);
+    ctx.rotate(this.rotation);
+    
+    // Kawaii shadow
+    ctx.fillStyle = 'rgba(0,100,0,0.15)';
+    ctx.beginPath();
+    ctx.ellipse(3, 5, this.size * 0.9, this.size * 0.7, 0, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Main lily pad - super bright and cute
+    ctx.fillStyle = '#32CD32';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, this.size * 0.9, this.size * 0.7, 0, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Cute notch
+    ctx.fillStyle = '#228B22';
+    ctx.beginPath();
+    ctx.moveTo(this.size * 0.7, 0);
+    ctx.lineTo(this.size * 0.9, this.size * 0.2);
+    ctx.lineTo(this.size * 0.9, -this.size * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Kawaii highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(-this.size * 0.3, -this.size * 0.2, this.size * 0.2, this.size * 0.15, 0, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Simple cute lines
+    ctx.strokeStyle = 'rgba(34,139,34,0.8)';
+    ctx.lineWidth = 2;
+    for(let i = 0; i < 3; i++){
+      let angle = (Math.PI/2) * i - Math.PI/4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(angle) * this.size * 0.5, Math.sin(angle) * this.size * 0.3);
+      ctx.stroke();
+    }
+    
+    ctx.restore();
+  }
+}
+
+// === Super Chibi Ducks ===
+class ChibiDuck{
+  constructor(x, y, scale){
+    this.x = x;
+    this.y = y;
+    this.scale = scale;
+    this.direction = Math.random() * Math.PI * 2;
+    this.speed = 0.3 + Math.random() * 0.4;
+    this.bobOffset = Math.random() * Math.PI * 2;
+    this.eyeBlink = 0;
+    this.turnTimer = Math.random() * 300;
+    this.isHappy = Math.random() > 0.5;
+  }
+  update(){
+    this.turnTimer--;
+    if(this.turnTimer <= 0){
+      this.direction += (Math.random() - 0.5) * 0.5;
+      this.turnTimer = 200 + Math.random() * 300;
+      this.isHappy = Math.random() > 0.3;
+    }
+    
+    this.x += Math.cos(this.direction) * this.speed;
+    this.y += Math.sin(this.direction) * this.speed;
+    
+    // Bounce off edges
+    if(this.x < 80 || this.x > canvas.width - 80) this.direction = Math.PI - this.direction;
+    if(this.y < 80 || this.y > canvas.height - 80) this.direction = -this.direction;
+    this.x = Math.max(80, Math.min(canvas.width - 80, this.x));
+    this.y = Math.max(80, Math.min(canvas.height - 80, this.y));
+    
+    // Random blinking
+    if(Math.random() < 0.01) this.eyeBlink = 10;
+    if(this.eyeBlink > 0) this.eyeBlink--;
+  }
+  draw(ctx, time){
+    ctx.save();
+    let bob = Math.sin(time * 0.003 + this.bobOffset) * 2;
+    ctx.translate(this.x, this.y + bob);
+    ctx.rotate(this.direction + Math.PI/2);
+    ctx.scale(this.scale, this.scale);
+    
+    // Kawaii shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.1)';
+    ctx.beginPath();
+    ctx.ellipse(2, 4, 22, 18, 0, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Chibi body - round and cute
+    ctx.fillStyle = '#FFE4B5';
+    ctx.strokeStyle = '#DDD';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Body highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath();
+    ctx.ellipse(-8, -8, 6, 8, 0, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Super big chibi head
+    ctx.fillStyle = '#FFE4B5';
+    ctx.strokeStyle = '#DDD';
+    ctx.beginPath();
+    ctx.arc(0, -25, 18, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Head highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath();
+    ctx.ellipse(-6, -30, 5, 6, 0, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Cute beak
+    ctx.fillStyle = '#FFA500';
+    ctx.strokeStyle = '#FF8C00';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, -30, 5, 3, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Kawaii eyes
+    if(this.eyeBlink > 0){
+      // Closed eyes (^_^)
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-6, -28, 3, 0, Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(6, -28, 3, 0, Math.PI);
+      ctx.stroke();
+    } else {
+      // Open eyes
+      ctx.fillStyle = '#FFF';
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(-6, -28, 4, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(6, -28, 4, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+      
+      // Pupils
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(-6, -28, 2, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(6, -28, 2, 0, Math.PI*2);
+      ctx.fill();
+      
+      // Eye sparkles
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath();
+      ctx.arc(-7, -29, 1, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(5, -29, 1, 0, Math.PI*2);
+      ctx.fill();
+    }
+    
+    // Happy blush if happy
+    if(this.isHappy){
+      ctx.fillStyle = '#FFB6C1';
+      ctx.beginPath();
+      ctx.ellipse(-12, -25, 3, 2, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(12, -25, 3, 2, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+    
+    // Cute wing
+    ctx.fillStyle = '#F0E68C';
+    ctx.strokeStyle = '#DDD';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(12, -3, 6, 10, 0.3, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    
+    ctx.restore();
+  }
+}
+
+// === Kawaii Flowers ===
+class KawaiiFlower{
+  constructor(x, y, color, size){
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    this.size = size;
+    this.progress = 0;
+    this.faceType = Math.floor(Math.random() * 3);
+    this.sparkleOffset = Math.random() * Math.PI * 2;
+  }
+  draw(ctx, time){
+    if(this.progress < 1) this.progress += 0.01;
+    
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    
+    let r = this.size * this.progress;
+    let sparkle = Math.sin(time * 0.005 + this.sparkleOffset) * 0.1 + 1;
+    
+    // Petals - simple and rounded
+    ctx.fillStyle = this.color;
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 2;
+    for(let i = 0; i < 5; i++){
+      let angle = i * (Math.PI*2/5);
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.ellipse(0, -r*0.7, r*0.3, r*0.5, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+      
+      // Petal highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.ellipse(-r*0.1, -r*0.8, r*0.08, r*0.15, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = this.color;
+      ctx.restore();
+    }
+    
+    // Center face
+    ctx.fillStyle = '#FFD700';
+    ctx.strokeStyle = '#FFA500';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r*0.3*sparkle, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Face features
+    if(this.progress > 0.7){
+      ctx.fillStyle = '#333';
+      
+      // Eyes
+      if(this.faceType === 0){
+        // Happy eyes (^_^)
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-r*0.08, -r*0.08, r*0.05, 0, Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(r*0.08, -r*0.08, r*0.05, 0, Math.PI);
+        ctx.stroke();
+      } else {
+        // Round eyes
+        ctx.beginPath();
+        ctx.arc(-r*0.08, -r*0.08, r*0.03, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(r*0.08, -r*0.08, r*0.03, 0, Math.PI*2);
+        ctx.fill();
+        
+        // Eye sparkles
+        ctx.fillStyle = '#FFF';
+        ctx.beginPath();
+        ctx.arc(-r*0.09, -r*0.1, r*0.01, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(r*0.07, -r*0.1, r*0.01, 0, Math.PI*2);
+        ctx.fill();
+      }
+      
+      // Mouth
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if(this.faceType === 2){
+        // 'o' mouth
+        ctx.arc(0, r*0.05, r*0.04, 0, Math.PI*2);
+      } else {
+        // Smile
+        ctx.arc(0, r*0.08, r*0.08, 0.2, Math.PI-0.2);
+      }
+      ctx.stroke();
+      
+      // Blush
+      ctx.fillStyle = '#FFB6C1';
+      ctx.beginPath();
+      ctx.ellipse(-r*0.15, 0, r*0.04, r*0.03, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(r*0.15, 0, r*0.04, r*0.03, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+    
+    ctx.restore();
+  }
+}
+
+// === Kawaii Text ===
+function drawKawaiiText(progress){
+  ctx.save();
+  let fontSize = Math.min(canvas.width, canvas.height) / 12;
+  ctx.font = `${fontSize}px "Fredoka", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  
+  // Rainbow stroke effect for main title
+  let colors = ['#FF69B4', '#FFB6C1', '#87CEEB', '#98FB98', '#DDA0DD'];
+  for(let i = 0; i < colors.length; i++){
+    ctx.strokeStyle = colors[i];
+    ctx.lineWidth = 8 - i*1.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+  }
+  
+  // Kawaii fill for main title
+  if(progress > 0.8){
+    ctx.fillStyle = '#FF2647';
+    ctx.shadowColor = '#FFB6C1';
+    ctx.shadowBlur = 15;
+    ctx.fillText("Happy Birthday Lilla! 💖", canvas.width/2, canvas.height/2 - 60);
+  }
+  
+  // Caption (wrapped paragraph)
+  if(progress > 0.85){
+    ctx.font = `${fontSize * 0.35}px "Fredoka", sans-serif`;
+    ctx.fillStyle = '#333';
+    ctx.shadowColor = '#FFF';
+    ctx.shadowBlur = 6;
+    let caption = "You are a fantastic friend and I love our memories together. " + 
+                  "You're so sweet, kind, amazing, fun and ilysm!! I hope you have the best year possible " +
+                  "and I hope all your wishes come true 💖";
+    wrapText(ctx, caption, canvas.width/2, canvas.height/2, canvas.width * 0.7, fontSize * 0.5);
+  }
+  
+  // Secondary message
+  if(progress > 0.95){
+    ctx.font = `${fontSize * 0.4}px "Fredoka", sans-serif`;
+    ctx.fillStyle = '#FF69B4';
+    ctx.shadowColor = '#FFF';
+    ctx.shadowBlur = 8;
+    ctx.fillText("Best friend ever! 🌸", canvas.width/2, canvas.height/2 + 100);
+  }
+  
+  ctx.restore();
+}
+
+// === Helper to wrap text into multiple lines ===
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  let words = text.split(' ');
+  let line = '';
+  let lines = [];
+  
+  for (let n = 0; n < words.length; n++) {
+    let testLine = line + words[n] + ' ';
+    let metrics = ctx.measureText(testLine);
+    if (metrics.width > maxWidth && n > 0) {
+      lines.push(line);
+      line = words[n] + ' ';
+    } else {
+      line = testLine;
+    }
+  }
+  lines.push(line);
+  
+  for (let i = 0; i < lines.length; i++) {
+    ctx.fillText(lines[i], x, y + i * lineHeight);
+  }
+}
+
+
+// Initialize cute objects
+let lilyPads = [
+  new ChibiLilyPad(canvas.width*0.2, canvas.height*0.75, 50),
+  new ChibiLilyPad(canvas.width*0.15, canvas.height*0.55, 35),
+  new ChibiLilyPad(canvas.width*0.8, canvas.height*0.7, 45),
+  new ChibiLilyPad(canvas.width*0.85, canvas.height*0.45, 40),
+  new ChibiLilyPad(canvas.width*0.6, canvas.height*0.85, 38),
+];
+
+let ducks = [
+  new ChibiDuck(canvas.width*0.4, canvas.height*0.6, 1),
+  new ChibiDuck(canvas.width*0.65, canvas.height*0.4, 1.2),
+];
+
+let flowers = [
+  new KawaiiFlower(canvas.width*0.25, canvas.height*0.25, '#FF69B4', 40),
+  new KawaiiFlower(canvas.width*0.75, canvas.height*0.2, '#DA70D6', 35),
+  new KawaiiFlower(canvas.width*0.1, canvas.height*0.4, '#FFB6C1', 30),
+  new KawaiiFlower(canvas.width*0.9, canvas.height*0.35, '#87CEEB', 33),
+  new KawaiiFlower(canvas.width*0.5, canvas.height*0.15, '#98FB98', 38),
+];
+
+let hearts = [];
+let progress = 0;
+let time = 0;
+
+// Add floating hearts
+setInterval(() => {
+  hearts.push(new FloatingHeart());
+}, 800);
+
+function animate(){
+  time = Date.now();
+  
+  // Clear canvases
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  heartCtx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  // Draw lily pads
+  lilyPads.forEach(pad => pad.draw(ctx, time));
+  
+  // Draw and update chibi ducks
+  ducks.forEach(duck => {
+    duck.update();
+    duck.draw(ctx, time);
+  });
+  
+  // Draw kawaii flowers
+  flowers.forEach(flower => flower.draw(ctx, time));
+  
+  // Draw kawaii text
+  if(progress < 1) progress += 0.008;
+  drawKawaiiText(progress);
+  
+  // Update and draw floating hearts
+  hearts = hearts.filter(heart => {
+    heart.draw(heartCtx);
+    return heart.update();
+  });
+  
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>
